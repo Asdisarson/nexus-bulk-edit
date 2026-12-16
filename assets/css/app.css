@@ -265,3 +265,27 @@
 .nbe-resize::after { content: ""; position: absolute; top: 7px; bottom: 7px; right: 0; width: 1px; background: rgba(255, 255, 255, 0.28); }
 .nbe-resize:hover::after { top: 0; bottom: 0; width: 3px; background: #9ec3ea; }
 .nbe-resize-guide { position: absolute; top: 0; bottom: 0; width: 2px; background: #3b6ea5; z-index: 10; pointer-events: none; }
+
+/* A one-line cell editor covers exactly its own cell, so it never hides the cells beside it.
+   Its buttons hang as a small tab under the cell's right edge. */
+.nbe-editor-fit { display: block; padding: 0 4px; box-shadow: none; border-radius: 0; background: #fff; }
+.nbe-editor-fit.nbe-editor-on-variation { background: #f8fafc; }
+.nbe-editor-fit > input, .nbe-editor-fit > select { display: block; box-sizing: border-box; width: 100%; min-width: 0; height: 28px; min-height: 28px; margin: calc((var(--nbe-row-height) - 28px) / 2) 0 0; }
+.nbe-editor-text.nbe-editor-fit > input { min-width: 0; }
+.nbe-editor-fit .nbe-editor-buttons { position: absolute; top: 100%; right: 0; margin: 0; padding: 3px; gap: 3px; background: #fff; border-radius: 0 0 5px 5px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2); }
+.nbe-editor-fit .nbe-editor-button.button { margin: 0; }
+.nbe-editor-fit .nbe-editor-error { position: absolute; top: 100%; left: 0; right: 76px; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2); border-radius: 0 0 5px 5px; white-space: normal; }
+.nbe-editor-fit.nbe-editor-up .nbe-editor-buttons, .nbe-editor-fit.nbe-editor-up .nbe-editor-error { top: auto; bottom: 100%; border-radius: 5px 5px 0 0; box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.2); }
+
+/* A wide cell has room for the buttons beside the input, so nothing leaves the cell at all. */
+.nbe-editor-inside { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+.nbe-editor-inside > input, .nbe-editor-inside > select { flex: 1 1 auto; width: auto; margin: 0; }
+.nbe-editor-inside .nbe-editor-buttons { position: static; flex: none; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+
+/* Narrow cells: small flat buttons, or none, so the editor still fits inside the cell. */
+.nbe-editor-tight { gap: 1px; padding: 0 2px; }
+.nbe-editor-tight .nbe-editor-buttons { gap: 0; }
+.nbe-editor-tight .nbe-editor-button.button { width: 20px; min-width: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.nbe-editor-tight .nbe-editor-button.button:hover, .nbe-editor-tight .nbe-editor-button.button:focus { background: #e8eef5; }
+.nbe-editor-bare .nbe-editor-buttons { display: none; }
+.nbe-editor-fit .nbe-editor-error { right: 0; min-width: 180px; z-index: 1; }

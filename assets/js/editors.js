@@ -159,12 +159,20 @@
 			if (then) then();
 		};
 
+		const fits = col.type !== 'textarea' && col.type !== 'multiselect';
+		// Where the tick and cross go, so the editor never leaves its cell:
+		// beside the input when there is room, small ones in a narrow cell, and none where they
+		// would crowd it out (a choice commits when picked; Enter, Tab or a click away accept, Esc cancels).
+		const mode = col.type === 'select' || (col.type === 'date' && rect.width < 190) || rect.width < 96 ? 'nbe-editor-bare' : rect.width >= 190 ? 'nbe-editor-inside' : 'nbe-editor-inside nbe-editor-tight';
 		const button = (label, title, action, kind) => h('button', { type: 'button', class: 'button nbe-editor-button' + (kind ? ' nbe-editor-' + kind : ''), title, 'aria-label': title, onclick: action }, label);
 		const box = h(
 			'div',
 			{
-				class: 'nbe-editor nbe-editor-' + col.type + (row.parent ? ' nbe-editor-on-variation' : ''),
-				style: { left: rect.left + 'px', top: rect.top + 'px', minWidth: rect.width + 'px', minHeight: rect.height + 'px' },
+				// A one-line editor sits exactly on its own cell; only the long-text and multi-choice editors open as a panel.
+				class: 'nbe-editor nbe-editor-' + col.type + (row.parent ? ' nbe-editor-on-variation' : '') + (fits ? ' nbe-editor-fit ' + mode : ''),
+				style: fits
+					? { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' }
+					: { left: rect.left + 'px', top: rect.top + 'px', minWidth: rect.width + 'px', minHeight: rect.height + 'px' },
 				onkeydown: (e) => {
 					if (e.key === 'Escape') {
 						e.preventDefault();
@@ -204,9 +212,12 @@
 		// Keep the whole editor inside the visible part of the grid.
 		const gridEl = NBE.grid.el();
 		const maxLeft = gridEl.scrollLeft + gridEl.clientWidth - box.offsetWidth - 6;
-		if (rect.left > maxLeft) box.style.left = Math.max(gridEl.scrollLeft, maxLeft) + 'px';
+		if (!fits && rect.left > maxLeft) box.style.left = Math.max(gridEl.scrollLeft, maxLeft) + 'px';
 		const maxTop = gridEl.scrollTop + gridEl.clientHeight - box.offsetHeight - NBE.grid.ROW - 6;
-		if (rect.top > maxTop) box.style.top = Math.max(gridEl.scrollTop, maxTop) + 'px';
+		if (!fits && rect.top > maxTop) box.style.top = Math.max(gridEl.scrollTop, maxTop) + 'px';
+		// On the last rows there is no room underneath, so the buttons go above the cell instead.
+		// A message (a refused value) drops below the cell, or above it on the last rows.
+		if (fits && rect.top + rect.height + 40 > gridEl.scrollTop + gridEl.clientHeight) box.classList.add('nbe-editor-up');
 		self.close = (commit) => finish(commit);
 		open = self;
 		setTimeout(() => document.addEventListener('mousedown', outside, true));
