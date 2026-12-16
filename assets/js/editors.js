@@ -160,18 +160,14 @@
 		};
 
 		const fits = col.type !== 'textarea' && col.type !== 'multiselect';
-		// Where the tick and cross go, so the editor never leaves its cell:
-		// beside the input when there is room, small ones in a narrow cell, and none where they
-		// would crowd it out (a choice commits when picked; Enter, Tab or a click away accept, Esc cancels).
-		const mode = col.type === 'select' || (col.type === 'date' && rect.width < 190) || rect.width < 96 ? 'nbe-editor-bare' : rect.width >= 190 ? 'nbe-editor-inside' : 'nbe-editor-inside nbe-editor-tight';
 		const button = (label, title, action, kind) => h('button', { type: 'button', class: 'button nbe-editor-button' + (kind ? ' nbe-editor-' + kind : ''), title, 'aria-label': title, onclick: action }, label);
 		const box = h(
 			'div',
 			{
 				// A one-line editor sits exactly on its own cell; only the long-text and multi-choice editors open as a panel.
-				class: 'nbe-editor nbe-editor-' + col.type + (row.parent ? ' nbe-editor-on-variation' : '') + (fits ? ' nbe-editor-fit ' + mode : ''),
+				class: 'nbe-editor nbe-editor-' + col.type + (row.parent ? ' nbe-editor-on-variation' : '') + (fits ? ' nbe-editor-fit' : ''),
 				style: fits
-					? { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' }
+					? { left: rect.left + 'px', top: rect.top + 'px', height: rect.height + 'px' }
 					: { left: rect.left + 'px', top: rect.top + 'px', minWidth: rect.width + 'px', minHeight: rect.height + 'px' },
 				onkeydown: (e) => {
 					if (e.key === 'Escape') {
@@ -208,6 +204,8 @@
 		const outside = (e) => {
 			if (!box.contains(e.target) && !e.target.closest('.nbe-popover')) finish(true);
 		};
+		// The input is as wide as its cell (never narrower than 110px, so a number stays readable).
+		if (fits) box.style.setProperty('--nbe-cell-width', Math.max(rect.width, 110) + 'px');
 		NBE.grid.body().append(box);
 		// Keep the whole editor inside the visible part of the grid.
 		const gridEl = NBE.grid.el();
