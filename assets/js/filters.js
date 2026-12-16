@@ -402,7 +402,7 @@
 									e.target.replaceWith(
 										'Copied ' + report.imported_filters + ' filters, ' + report.imported_views + ' views and ' + (report.imported_settings || []).length + ' settings' +
 											(report.skipped_rules ? '; ' + report.skipped_rules + ' rules used fields this editor does not have and were left out.' : '.') +
-											(report.failed_filters ? ' ' + report.failed_filters + ' filters could not be copied because they were too large or unreadable.' : '')
+											(report.failed_filters ? ' ' + report.failed_filters + ' filters could not be copied.' : '')
 									);
 								} catch (err) {
 									e.target.disabled = false;

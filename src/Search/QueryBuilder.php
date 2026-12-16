@@ -35,8 +35,6 @@ final class QueryBuilder {
 	private const MAX_VALUES = 500;
 	private const MAX_LENGTH = 500; // characters in one typed filter value
 
-	private int $rules = 0;
-
 	private \wpdb $db;
 
 	public function __construct() {
@@ -65,7 +63,6 @@ final class QueryBuilder {
 		$show_all = ! empty( $request['show_all_variations'] );
 		$sort     = $this->sort_spec( $request['sort'] ?? array() );
 
-		$this->rules       = 0;
 		self::check_shape( $filter );
 
 		$products   = $this->products( $this->group_sql( $filter, false, 0 ), $sort );
@@ -299,7 +296,7 @@ final class QueryBuilder {
 			if ( ++$rules > self::MAX_RULES ) {
 				throw new InvalidArgumentException( 'Too many filter rules.' );
 			}
-			foreach ( array_merge( array( $item['value'] ?? '', $item['value2'] ?? '' ), array_slice( (array) ( $item['values'] ?? array() ), 0, self::MAX_VALUES ) ) as $typed ) {
+			foreach ( array_merge( array( $item['value'] ?? '', $item['value2'] ?? '' ), array_slice( array_filter( (array) ( $item['values'] ?? array() ), 'is_scalar' ), 0, self::MAX_VALUES ) ) as $typed ) {
 				if ( is_scalar( $typed ) && mb_strlen( (string) $typed ) > self::MAX_LENGTH ) {
 					throw new InvalidArgumentException( 'A filter value is too long.' );
 				}
@@ -307,10 +304,8 @@ final class QueryBuilder {
 		}
 	}
 
+	/** Only ever called after check_shape(), which is where depth and rule count are limited. */
 	private function group_sql( array $group, bool $variation, int $depth ): string {
-		if ( $depth > self::MAX_DEPTH ) {
-			throw new InvalidArgumentException( 'Filter groups are nested too deeply.' );
-		}
 		$join  = 'or' === strtolower( (string) ( $group['join'] ?? 'and' ) ) ? ' OR ' : ' AND ';
 		$parts = array();
 		foreach ( (array) ( $group['items'] ?? array() ) as $item ) {
@@ -327,9 +322,6 @@ final class QueryBuilder {
 	}
 
 	private function rule_sql( array $rule, bool $variation ): string {
-		if ( ++$this->rules > self::MAX_RULES * 2 ) { // each rule is built twice: product rows and variation rows
-			throw new InvalidArgumentException( 'Too many filter rules.' );
-		}
 		$key = (string) ( $rule['field'] ?? '' );
 		$col = Registry::get( $key );
 		if ( ! $col || ! $col['filterable'] ) {

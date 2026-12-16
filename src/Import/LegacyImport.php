@@ -171,6 +171,7 @@ final class LegacyImport {
 			}
 			$form = json_decode( $post->post_content, true );
 			if ( ! is_array( $form ) ) {
+				++$report['failed_filters'];
 				continue;
 			}
 			$skipped = 0;
@@ -178,7 +179,7 @@ final class LegacyImport {
 				$state = self::convert_filter( $form, $skipped );
 				Store::save_filter( $post->post_title, $state );
 			} catch ( \Throwable $e ) {
-				++$report['failed_filters']; // one unreadable or oversized record must not stop the rest
+				++$report['failed_filters']; // one record that cannot be saved must not stop the rest
 				continue;
 			}
 			++$report['imported_filters'];

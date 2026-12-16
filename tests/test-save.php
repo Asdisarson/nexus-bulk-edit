@@ -241,6 +241,10 @@ try {
 		clean_post_cache( $lid );
 		NBE_T::same( 'publish', get_post_status( $lid ), "{$from} to Published is published" );
 	}
+	wp_trash_post( $lid );
+	$r = $save( $lid, array( 'status' => 'publish' ) );
+	clean_post_cache( $lid );
+	NBE_T::same( 'publish', get_post_status( $lid ), 'a trashed product set to Published is restored and published' );
 	// Asking for a later date together with Published is a schedule, as in WordPress itself.
 	$save( $lid, array( 'status' => 'publish', 'date_created' => gmdate( 'Y-m-d H:i:s', time() + YEAR_IN_SECONDS ) ) );
 	clean_post_cache( $lid );
@@ -259,7 +263,13 @@ try {
 	wp_set_current_user( $limited );
 	NBE_T::ok( empty( $save( $did, array( 'name' => 'NBE rights 2' ) )['errors'] ), 'limited user can edit a name' );
 	NBE_T::ok( isset( $save( $did, array( 'status' => 'publish' ) )['errors'][ $did ] ), 'no publish right: Published refused' );
-	NBE_T::ok( isset( $save( $did, array( 'status' => 'future' ) )['errors'][ $did ] ), 'no publish right: Scheduled refused' );
+	NBE_T::ok( ! in_array( 'future', Options::values( 'statuses' ), true ) && isset( $save( $did, array( 'status' => 'future' ) )['errors'][ $did ] ), 'Scheduled is not a status anyone can pick' );
+	get_role( 'nbe_test_limited' )->remove_cap( 'edit_private_products' );
+	wp_set_current_user( 0 );
+	clean_user_cache( $limited );
+	wp_set_current_user( $limited ); // read the role again
+	NBE_T::same( false, current_user_can( 'edit_private_products' ), 'fixture: the private right is gone' );
+	NBE_T::ok( isset( $save( $did, array( 'status' => 'private' ) )['errors'][ $did ] ), 'no private right: Private refused' );
 	NBE_T::ok( isset( $save( $did, array( 'categories' => array( $cat['term_id'] ) ) )['errors'][ $did ] ), 'no assign right: category change refused' );
 	NBE_T::ok( isset( $save( $did, array( 'tags' => array( $tag['term_id'] ) ) )['errors'][ $did ] ), 'no assign right: tag change refused' );
 	wp_set_current_user( $me );

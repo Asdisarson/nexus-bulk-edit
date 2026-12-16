@@ -117,7 +117,7 @@ final class Controller {
 			'variableTypes' => Registry::variable_types(),
 			'deleteValue'   => Options::DELETE,
 			'decimals'      => wc_get_price_decimals(),
-			'legacy'        => LegacyImport::available(),
+			'legacy'        => current_user_can( 'manage_woocommerce' ) ? LegacyImport::available() : null,
 			'limits'        => array( 'rows' => self::MAX_ROWS, 'products' => max( 1, min( self::MAX_PRODUCTS, (int) apply_filters( 'nbe_save_chunk_size', Store::settings()['chunk'] ) ) ) ),
 		);
 	}

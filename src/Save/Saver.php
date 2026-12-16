@@ -274,10 +274,11 @@ final class Saver {
 				if ( 'trash' === $product->get_status() && ! current_user_can( 'delete_product', $product->get_id() ) ) {
 					throw new Refusal( __( 'You are not allowed to restore this product from the trash.', 'nexus-bulk-edit' ) );
 				}
-				// "Scheduled" publishes too, just later, so it needs the same right.
-				if ( in_array( $status, array( 'publish', 'future' ), true ) && $status !== $product->get_status() && ! current_user_can( 'publish_products' ) ) {
+				// "Scheduled" is not offered as a choice, so publishing is the only status that needs this right.
+				if ( 'publish' === $status && 'publish' !== $product->get_status() && ! current_user_can( 'publish_products' ) ) {
 					throw new Refusal( __( 'You are not allowed to publish products.', 'nexus-bulk-edit' ) );
 				}
+				// The editor itself already asks for this right; checked again for code that calls the saver directly.
 				if ( 'private' === $status && 'private' !== $product->get_status() && ! current_user_can( 'edit_private_products' ) ) {
 					throw new Refusal( __( 'You are not allowed to make products private.', 'nexus-bulk-edit' ) );
 				}

@@ -130,6 +130,11 @@ try {
 		$narrow = wp_insert_user( array( 'user_login' => 'nbe_test_' . wp_generate_password( 6, false ), 'user_pass' => wp_generate_password(), 'role' => 'nbe_test_narrow' ) );
 		wp_set_current_user( $narrow );
 		NBE_T::same( false, NexusBulkEdit\Plugin::allowed(), "without {$missing}: editor and export closed" );
+		$GLOBALS['menu'] = array();
+		$GLOBALS['submenu'] = array();
+		NexusBulkEdit\Plugin::menu();
+		NexusBulkEdit\Plugin::products_menu();
+		NBE_T::ok( false === strpos( wp_json_encode( array( $GLOBALS['menu'], $GLOBALS['submenu'] ) ), 'nexus-bulk-edit' ), "without {$missing}: no menu item" );
 		foreach ( $routes as list( $m, $p ) ) {
 			NBE_T::same( 403, $call( $m, $p )->get_status(), "{$m} {$p} refused without {$missing}" );
 		}
@@ -146,6 +151,7 @@ try {
 	wp_set_current_user( $narrow );
 	NBE_T::same( 200, $call( 'GET', '/filters' )->get_status(), 'catalogue editor without manage_woocommerce gets in' );
 	NBE_T::same( 403, $call( 'POST', '/import-legacy' )->get_status(), 'but cannot copy the old settings' );
+	NBE_T::same( null, $call( 'GET', '/schema' )->get_data()['legacy'], 'and is not shown the Copy again button' );
 	NBE_T::same( 403, $call( 'POST', '/settings', array( 'chunk' => 10 ) )->get_status(), 'nor change settings' );
 	$before = NexusBulkEdit\Storage\Store::settings();
 	NexusBulkEdit\Storage\Store::save_settings( array( 'imported' => false ) );
@@ -178,6 +184,11 @@ NBE_T::same( $count, (int) wp_count_posts( 'nbe_filter' )->private, 'none of the
 NBE_T::same( 400, $call( 'POST', '/search', array( 'filter' => $group( array( $rule( str_repeat( 'a', 501 ) ) ) ) ) )->get_status(), 'a 501-character filter value is refused' );
 NBE_T::same( 200, $call( 'POST', '/search', array( 'filter' => $group( array( $rule( str_repeat( 'a', 500 ) ) ) ) ) )->get_status(), 'a 500-character value is fine' );
 NBE_T::same( 400, $call( 'POST', '/search', array( 'filter' => $group( array( array( 'type' => 'rule', 'field' => 'status', 'op' => 'any', 'values' => array( str_repeat( 'a', 501 ) ) ) ) ) ) )->get_status(), 'an over-long picked value is refused too' );
+
+$hidden = array( 'type' => 'rule', 'field' => 'status', 'op' => 'any', 'values' => array_merge( array_fill( 0, 600, array( 'x' ) ), array( str_repeat( 'a', 501 ) ) ) );
+NBE_T::same( 400, $call( 'POST', '/search', array( 'filter' => $group( array( $hidden ) ) ) )->get_status(), 'an over-long value cannot hide behind junk entries' );
+$twice = array_fill( 0, 100, $rule( 'a' ) );
+NBE_T::same( 200, $call( 'POST', '/search', array( 'filter' => $group( $twice ) ) )->get_status(), 'exactly 100 rules are still allowed' );
 
 // A view never stores the same hidden column twice.
 $vid = $call( 'POST', '/views', array( 'name' => 'NBE dup view', 'hidden' => array( 'sku', 'sku', 'sku', 'slug' ) ) )->get_data()['id'] ?? '';
