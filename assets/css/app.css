@@ -286,3 +286,11 @@
 .nbe-editor-fit > select { padding-right: 24px; }
 .nbe-editor-fit .nbe-editor-buttons { margin-top: 1px; }
 .nbe-editor-fit > input, .nbe-editor-fit > select { width: calc(var(--nbe-cell-width) - 15px); }
+
+/* Everything in a row sits in the middle of it, top to bottom: text, thumbnails, the checkbox, and the editor. */
+.nbe-row .nbe-cell { padding-top: 0; padding-bottom: 0; line-height: var(--nbe-row-height); }
+.nbe-row .nbe-thumb { vertical-align: middle; }
+.nbe-row .nbe-check { align-items: center; padding-top: 0; padding-bottom: 0; line-height: 1; }
+.nbe-row .nbe-check input { margin: 0; }
+.nbe-editor-fit { align-items: center; }
+.nbe-editor-fit > input, .nbe-editor-fit > select, .nbe-editor-fit .nbe-editor-buttons { margin-top: 0; }
