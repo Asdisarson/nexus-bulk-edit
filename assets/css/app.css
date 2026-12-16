@@ -1,0 +1,237 @@
+/*
+ * Nexus Bulk Edit.
+ * Layout, sizes and spacing follow the bulk editor this plugin replaces, so the screen
+ * works the same. Colours are a calm slate palette: slate #334155 for the filter panel and
+ * dialog bars, #475569 for the grid header, steel blue #3b6ea5 as the one accent, white and
+ * near-white rows, soft green for changed cells, muted red only for delete. Icons are Font Awesome 4.
+ */
+
+.nbe-wrap, .nbe-overlay, .nbe-popover { --nbe-blue: #334155; }
+#nbe-app [hidden], .nbe-overlay [hidden], .nbe-popover [hidden] { display: none !important; }
+.nbe-spacer { flex: 1; }
+
+/* ---------- title ---------- */
+
+.nbe-title-container { margin-top: 2em; }
+.nbe-title { margin-top: 10px; font-weight: bold; font-size: 2em; line-height: 1.4; color: #3c434a; }
+.nbe-version { font-size: 0.8em; }
+
+/* ---------- filter panel and tips ---------- */
+
+.nbe-top { display: flex; align-items: flex-start; margin-top: 24px; white-space: nowrap; }
+.nbe-filters { flex: none; min-width: 860px; }
+.nbe-filter-tabrow { display: flex; align-items: flex-end; }
+.nbe-filter-tabs { display: inline-block; padding: 5px 10px; background: var(--nbe-blue); border-radius: 5px 5px 0 0; }
+.nbe-filter-tab { padding: 0; margin: 0; border: 0; background: none; color: #f1f1f1; font-size: 1.5em; line-height: 27px; vertical-align: middle; cursor: pointer; text-shadow: 0 -1px 1px #1e293b, 1px 0 1px #1e293b, 0 1px 1px #1e293b, -1px 0 1px #1e293b; }
+.nbe-filter-tab:hover, .nbe-filter-tab:focus-visible { color: #c4c0c0; outline: none; }
+.nbe-top-link { padding: 0; margin: 0 0 8px 12px; border: 0; background: none; color: #3b6ea5; font-size: 13px; cursor: pointer; }
+.nbe-top-link:hover, .nbe-top-link:focus-visible { color: #a4a0a0; outline: none; }
+
+.nbe-filter-panel { position: relative; box-sizing: border-box; min-width: 860px; min-height: 1.25em; padding: 10px 20px 15px; background: var(--nbe-blue); color: #f1f1f1; border-radius: 0 5px 5px 5px; }
+.nbe-filter-toggle { position: absolute; top: 10px; right: 20px; }
+.nbe-filter-link { padding: 0; border: 0; background: none; color: #f1f1f1; font-size: 13px; cursor: pointer; text-shadow: 0 -1px 1px #1e293b, 1px 0 1px #1e293b, 0 1px 1px #1e293b, -1px 0 1px #1e293b; }
+.nbe-filter-link:hover, .nbe-filter-link:focus-visible { color: #c4c0c0; outline: none; }
+.nbe-filter-group { display: block; }
+.nbe-filter-head { display: flex; align-items: center; gap: 6px; font-size: 13px; margin: 6px 0; }
+.nbe-filter-head-main { font-size: 18px; height: 40px; margin: 0 0 6px; padding-right: 120px; }
+.nbe-filter-nested { margin: 6px 0 6px 20px; padding: 2px 0 6px 12px; border-left: 2px solid rgba(255, 255, 255, 0.45); }
+.nbe-filter-row { display: flex; align-items: center; margin-bottom: 4px; }
+.nbe-filter-row select.nbe-filter-field, .nbe-filter-row select.nbe-filter-op { width: 200px; vertical-align: middle; }
+.nbe-filter-row select.nbe-filter-op { margin-left: 4px; }
+.nbe-filter-value { box-sizing: border-box; width: 300px; height: 28px; min-height: 28px; margin-left: 5px; padding: 0 8px; line-height: 1; border: 1px solid #aaa; border-radius: 5px; }
+.nbe-filter-value:focus { background-color: rgb(255, 255, 210); }
+.nbe-filter-range { display: inline-flex; align-items: center; gap: 4px; }
+.nbe-filter-range .nbe-filter-value { width: 140px; }
+.nbe-filter-choices.button { box-sizing: border-box; width: 450px; min-height: 30px; margin-left: 5px; border: 1px solid #aaa; border-radius: 5px; background: #fff; color: #444; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nbe-filter-remove, .nbe-filter-plus { font-size: 1.5em; margin-left: 6px; padding: 0; border: 0; background: none; color: #f1f1f1; cursor: pointer; text-shadow: 0 -1px 1px #1e293b, 1px 0 1px #1e293b, 0 1px 1px #1e293b, -1px 0 1px #1e293b; }
+.nbe-filter-remove:hover, .nbe-filter-plus:hover { color: #c4c0c0; }
+.nbe-filter-head .nbe-filter-remove { margin-left: auto; }
+.nbe-filter-add { margin: 2px 0 0; }
+.nbe-filter-add .nbe-filter-link { font-size: 0.8em; margin-right: 20px; vertical-align: middle; }
+.nbe-filter-rule { border: 0; height: 0; margin: 8px 0; border-top: 1px solid rgba(0, 0, 0, 0.1); border-bottom: 1px solid rgba(255, 255, 255, 0.3); }
+.nbe-filter-check, .nbe-filter-order { display: block; margin: 8px 0; font-weight: 600; color: #f1f1f1; }
+.nbe-filter-check input { margin-right: 6px; }
+.nbe-filter-order select { margin-left: 4px; min-width: 150px; }
+.nbe-search.button { margin-top: 8px; background: #fff; border-color: #fff; color: #3b6ea5; font-weight: 600; }
+.nbe-search.button:hover, .nbe-search.button:focus { background: #e8eef5; border-color: #fff; color: #1e293b; }
+
+.nbe-tips { display: inline-block; vertical-align: top; margin: 37px 0 0 15px; padding: 10px; background: #fff; border: 1px solid #aaa; border-radius: 5px; white-space: normal; min-width: 300px; }
+.nbe-tips h2 { margin: 0 0 6px; padding: 0; font-size: 1.2em; font-weight: 400; }
+.nbe-tips ul { margin: 0; padding: 0 10px; }
+.nbe-tips li { margin-bottom: 10px; white-space: nowrap; }
+.nbe-tips li .fa { margin-right: 4px; }
+
+/* ---------- records line, toolbar, notices ---------- */
+
+.nbe-records { margin: 12px 0 8px 5px; font-weight: 600; min-height: 18px; }
+.nbe-begin { padding-top: 25px; max-width: 700px; }
+.nbe-begin p { margin: 0; padding-bottom: 50px; line-height: 18px; font-size: 1.2em; font-weight: 600; }
+.nbe-toolbar { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 8px; line-height: 28px; }
+.nbe-icon-button.button { margin-left: 4px; }
+.nbe-save.button + .nbe-icon-button.button { margin-left: 10px; }
+.nbe-export.button { margin-left: 45px; }
+.nbe-toolbar-field { display: inline-flex; align-items: center; gap: 8px; margin-left: 45px; }
+.nbe-toolbar-field select { min-width: 110px; }
+.nbe-view-icon { margin-left: 8px; padding: 0; border: 0; background: none; color: #444; font-size: 1.4em; cursor: pointer; }
+.nbe-view-icon:hover { color: #3b6ea5; }
+.nbe-auto { flex-basis: 100%; display: flex; gap: 18px; padding-top: 6px; }
+.nbe-notice { width: 400px; max-width: 100%; box-sizing: border-box; padding: 8px 12px; margin: 15px 0 8px; background: #fff; border-left: 4px solid #72aee6; box-shadow: 0 1px 1px rgba(0, 0, 0, 0.04); white-space: normal; }
+.nbe-notice-error { border-left-color: #d63638; }
+.nbe-notice-success { border-left-color: #00a32a; }
+.nbe-danger, .nbe-danger:hover, .nbe-danger:focus { color: #fff !important; background: #b3403a !important; border-color: #9a342f !important; }
+.nbe-danger-link { color: #b3403a; }
+.nbe-delete { color: #b3403a; font-weight: 600; }
+.nbe-note { font-style: italic; font-size: 0.75em; }
+
+/* ---------- grid ---------- */
+
+.nbe-grid { --nbe-row-height: 31px; position: relative; overflow: auto; height: calc(100vh - 80px); min-height: 360px; }
+.nbe-grid:focus { outline: none; }
+.nbe-head { position: sticky; top: 0; z-index: 5; display: flex; align-items: flex-end; height: 31px; background: #475569; color: #fff; }
+.nbe-body { position: relative; }
+.nbe-row { position: absolute; left: 0; display: flex; height: var(--nbe-row-height); background: #f1f1f1; color: #444; border-bottom: 1px solid #e2e2e2; line-height: 23px; }
+.nbe-row.nbe-variation { background: #fafafa; }
+
+.nbe-cell { flex: none; box-sizing: border-box; height: var(--nbe-row-height); padding: 4px 10px 4px 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; line-height: 23px; }
+.nbe-editable { cursor: pointer; }
+.nbe-editable:hover { color: #3b6ea5; }
+.nbe-editable:hover::before { content: "\f040"; font-family: FontAwesome; position: absolute; margin-left: -15px; font-size: 12px; }
+.nbe-t-checkbox.nbe-editable:hover::before { content: none; }
+.nbe-dirty, .nbe-row .nbe-c-name.nbe-dirty { background-color: #d8edd3; }
+.nbe-t-checkbox input { margin: 0; vertical-align: middle; pointer-events: none; }
+.nbe-thumb { width: 40px; height: 40px; object-fit: cover; vertical-align: top; margin-right: 10px; }
+.nbe-skeleton { color: rgba(0, 0, 0, 0.25); }
+
+/* The checkbox, link and name columns stay in view while scrolling sideways. */
+.nbe-check { position: sticky; left: 0; z-index: 2; display: flex; align-items: flex-start; gap: 14px; padding: 4px 0 4px 15px; background: inherit; }
+.nbe-check input { margin: 4px 0 0; transform: scale(1.25); }
+.nbe-open { color: #444; text-decoration: none; }
+.nbe-open:hover, .nbe-open:focus { color: #3b6ea5; }
+.nbe-row .nbe-c-name, .nbe-head .nbe-c-name { position: sticky; left: 72px; z-index: 2; background-color: inherit; }
+.nbe-head .nbe-check, .nbe-head .nbe-c-name { z-index: 6; background: #475569; }
+.nbe-head .nbe-check { align-items: flex-end; padding-bottom: 9px; }
+
+.nbe-head-cell { display: block; box-sizing: border-box; height: 31px; margin: 0; padding: 4px 10px 4px 20px; border: 0; background: transparent; color: #fff; font-size: 13px; font-weight: 400; line-height: 23px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.nbe-head-cell:hover::before, .nbe-head-cell:focus-visible::before { content: "\f0d0"; font-family: FontAwesome; position: absolute; margin-left: -15px; font-size: 12px; }
+.nbe-head-cell:focus-visible { outline: 1px dotted #fff; outline-offset: -2px; }
+.nbe-empty { position: absolute; top: 60px; left: 0; right: 0; text-align: center; font-weight: 600; }
+
+/* ---------- cell editor ---------- */
+
+/* The editor covers the cells it lies over with the row's own colour, so nothing shows through behind it. */
+.nbe-editor { position: absolute; z-index: 4; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 2px; padding: 0 10px 0 2px; white-space: nowrap; background: #f1f1f1; }
+.nbe-editor-on-variation { background: #fafafa; }
+.nbe-editor > input, .nbe-editor > select { flex: 1; min-width: 120px; min-height: 28px; height: 28px; line-height: 1.2; margin: 1px 0; }
+.nbe-editor-text > input { min-width: 500px; }
+.nbe-editor > textarea { width: 400px; margin: 1px 0; }
+.nbe-editor-multiselect { width: 340px; padding: 6px; background: #fff; border: 1px solid #aaa; border-radius: 4px; }
+.nbe-editor-buttons { display: flex; gap: 2px; margin: 1px 0; }
+.nbe-editor-button.button { min-height: 28px; line-height: 26px; padding: 0 8px; margin-left: 2px; }
+.nbe-editor-ok .fa { color: green; }
+.nbe-editor-cancel .fa { color: red; }
+.nbe-editor-error { flex-basis: 100%; padding: 2px 6px; background: #fff; color: #b3403a; font-size: 12px; }
+.nbe-editor-error:empty { display: none; }
+
+/* ---------- choice list, popover, menu ---------- */
+
+.nbe-choices { display: flex; flex-direction: column; gap: 6px; min-width: 260px; flex: 1; color: #444; }
+.nbe-choice-search { width: 100%; }
+.nbe-choice-list { max-height: 260px; overflow: auto; border: 1px solid #aaa; border-radius: 5px; padding: 4px 6px; background: #fff; }
+.nbe-choice { display: block; padding: 2px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nbe-choice-note, .nbe-choice-tools { font-size: 12px; color: #646970; }
+.nbe-popover { position: fixed; z-index: 100100; box-sizing: border-box; padding: 0.25em 0; background: #fff; color: #2f2f2f; border: 1px solid #bebebe; border-radius: 0.2em; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5); }
+.nbe-popover > .nbe-choices { padding: 8px; }
+.nbe-menu { display: flex; flex-direction: column; }
+.nbe-menu-item { padding: 0.2em 2em 0.2em 0.6em; border: 0; background: none; text-align: left; cursor: pointer; font-family: "Proxima Nova", "Helvetica Neue", Arial, sans-serif; font-size: 13px; font-weight: bold; line-height: 1.6; color: #2f2f2f; white-space: nowrap; }
+.nbe-menu-item .fa { color: #3b6ea5; margin-right: 0.4em; }
+.nbe-menu-item:hover, .nbe-menu-item:focus { background: #3b6ea5; color: #fff; outline: none; }
+.nbe-menu-item:hover .fa, .nbe-menu-item:focus .fa { color: #fff; }
+
+/* ---------- dialog ---------- */
+
+.nbe-overlay { position: fixed; inset: 0; z-index: 100050; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); }
+.nbe-dialog { box-sizing: border-box; min-width: 250px; width: 480px; max-width: calc(100vw - 32px); max-height: calc(100vh - 64px); display: flex; flex-direction: column; background: #fff; border: 1px solid #bebebe; border-radius: 0.2em; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5); }
+.nbe-dialog-wide { width: 640px; }
+.nbe-dialog h2 { flex: none; margin: 0; padding: 10px; font-size: 15px; font-weight: 400; background: var(--nbe-blue); color: #fff; }
+.nbe-dialog-body { padding: 10px; overflow: auto; }
+.nbe-dialog-buttons { flex: none; display: flex; justify-content: flex-start; gap: 10px; padding: 10px; }
+.nbe-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+.nbe-bulk-intro { margin: 0 0 12px; }
+.nbe-bulk-modes { margin: 0; padding: 0; border: 0; }
+.nbe-bulk-mode { display: block; line-height: 1.6; }
+.nbe-bulk-details { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.nbe-bulk-prompt { flex-basis: 100%; }
+.nbe-bulk-details input[type="text"], .nbe-bulk-details textarea { flex: 1 1 200px; }
+.nbe-bulk-details .nbe-bulk-amount { flex: 0 0 160px; }
+.nbe-bulk-line { display: flex; align-items: center; gap: 8px; flex-basis: 100%; margin-top: 4px; }
+.nbe-bulk-check { flex-basis: 100%; }
+.nbe-bulk-shared { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.nbe-bulk-inline .nbe-bulk-modes { margin-bottom: 10px; }
+.nbe-bulk-status { margin-top: 10px; color: red; font-weight: bold; min-height: 18px; }
+.nbe-saved-list { min-width: 400px; }
+.nbe-saved-row { display: flex; gap: 14px; align-items: center; padding: 5px 6px; border-radius: 5px; }
+.nbe-saved-row:hover { background-color: #fffb86; }
+.nbe-saved-name { flex: 1; text-align: left; }
+.nbe-legacy { margin-top: 14px; padding-top: 12px; border-top: 1px solid #dcdcde; }
+.nbe-error-list { margin: 0; padding-left: 18px; list-style: disc; }
+.nbe-settings label { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.nbe-settings .description { margin: -8px 0 14px; color: #646970; }
+.nbe-help { border-collapse: collapse; width: 100%; }
+.nbe-help th { text-align: left; white-space: nowrap; padding: 5px 16px 5px 0; vertical-align: top; }
+.nbe-help td { padding: 5px 0; }
+
+@media print {
+	#adminmenumain, #wpadminbar, #wpfooter, .nbe-top, .nbe-toolbar, .nbe-notice, .nbe-records { display: none !important; }
+	.nbe-grid { height: auto; overflow: visible; }
+}
+
+.nbe-t-images .nbe-thumb { margin-right: 4px; }
+.nbe-placeholder { opacity: 0.85; }
+
+/* ---------- finish: Nexus look ---------- */
+
+/* Controls take the shop's red instead of the admin's blue. */
+.nbe-wrap .button, .nbe-overlay .button { border-color: #c9c9c9; color: #2c2c2c; background: #fff; border-radius: 4px; box-shadow: none; }
+.nbe-wrap .button:hover, .nbe-overlay .button:hover { border-color: #64748b; color: #1e293b; background: #f8fafc; }
+.nbe-wrap .button:focus, .nbe-overlay .button:focus { border-color: #3b6ea5; color: #1e293b; box-shadow: 0 0 0 1px #3b6ea5; outline: none; }
+.nbe-wrap .button-primary, .nbe-overlay .button-primary { background: #3b6ea5; border-color: #3b6ea5; color: #fff; }
+.nbe-wrap .button-primary:hover, .nbe-overlay .button-primary:hover, .nbe-wrap .button-primary:focus, .nbe-overlay .button-primary:focus { background: #2f5a88; border-color: #2f5a88; color: #fff; }
+.nbe-wrap .button[disabled], .nbe-wrap .button:disabled, .nbe-overlay .button:disabled { background: #f3f3f3 !important; border-color: #e2e2e2 !important; color: #a8a8a8 !important; }
+.nbe-wrap input[type="checkbox"], .nbe-overlay input[type="checkbox"], .nbe-overlay input[type="radio"], .nbe-popover input[type="checkbox"] { accent-color: #3b6ea5; }
+.nbe-wrap input[type="checkbox"]:checked, .nbe-overlay input[type="checkbox"]:checked, .nbe-popover input[type="checkbox"]:checked, .nbe-overlay input[type="radio"]:checked { background-color: #3b6ea5; border-color: #3b6ea5; }
+.nbe-overlay input[type="radio"]:checked::before { background-color: #fff; }
+.nbe-wrap select:focus, .nbe-wrap input[type="text"]:focus, .nbe-overlay select:focus, .nbe-overlay input:focus, .nbe-overlay textarea:focus, .nbe-popover input:focus { border-color: #3b6ea5; box-shadow: 0 0 0 1px #3b6ea5; outline: none; }
+
+/* Panels and the grid sit on soft-cornered cards. */
+.nbe-title { color: #1e293b; letter-spacing: -0.01em; }
+.nbe-filter-tabs { border-radius: 8px 8px 0 0; }
+.nbe-filter-panel { border-radius: 0 8px 8px 8px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16); }
+.nbe-tips { border-color: #e2e2e2; border-radius: 8px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); }
+.nbe-tips li .fa { color: #3b6ea5; }
+.nbe-records { color: #1e293b; }
+.nbe-grid { background: #fff; border: 1px solid #d8dee6; border-radius: 8px; }
+.nbe-head-cell { font-weight: 600; letter-spacing: 0.01em; }
+.nbe-head-cell:hover, .nbe-head-cell:focus-visible { background: #5b6b80; }
+.nbe-head .nbe-c-name:hover { background: #5b6b80; }
+
+/* Rows: white products, faintly tinted variations, a clear line under each, and a highlight under the pointer. */
+.nbe-row { background: #fff; border-bottom: 1px solid #e8ecf0; }
+.nbe-row.nbe-variation { background: #f8fafc; }
+.nbe-row:hover, .nbe-row.nbe-variation:hover { background: #eef4fa; }
+.nbe-row-dirty .nbe-check { box-shadow: inset 4px 0 0 #5e9c6b; }
+.nbe-editor { background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18); border-radius: 4px; }
+.nbe-editor-on-variation { background: #f8fafc; }
+.nbe-thumb { border-radius: 3px; border: 1px solid #e6e6e6; background: #fff; box-sizing: border-box; }
+.nbe-na { color: #b3b3b3; }
+.nbe-note { color: #9a9a9a; }
+.nbe-notice { border-radius: 0 4px 4px 0; }
+
+/* Dialogs and menus. */
+.nbe-dialog { border: 0; border-radius: 8px; overflow: hidden; box-shadow: 0 14px 44px rgba(0, 0, 0, 0.35); }
+.nbe-dialog h2 { padding: 12px 16px; font-weight: 600; }
+.nbe-dialog-body { padding: 14px 16px; }
+.nbe-dialog-buttons { padding: 4px 16px 16px; }
+.nbe-popover { border: 0; border-radius: 6px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.1), 0 8px 24px rgba(0, 0, 0, 0.2); overflow: hidden; }
+.nbe-menu-item { padding: 0.45em 2em 0.45em 0.8em; }
+.nbe-saved-row:hover { background-color: #eef4fa; }
+.nbe-bulk-status { color: #3b6ea5; }

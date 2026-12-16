@@ -1,0 +1,4 @@
+.DS_Store
+tests/.local-admin
+# Planning notes stay on the development machine.
+.scratch/
