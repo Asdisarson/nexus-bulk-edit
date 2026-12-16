@@ -235,3 +235,33 @@
 .nbe-menu-item { padding: 0.45em 2em 0.45em 0.8em; }
 .nbe-saved-row:hover { background-color: #eef4fa; }
 .nbe-bulk-status { color: #3b6ea5; }
+
+/* ---------- easier to work in ---------- */
+
+/* Folded filters: one line that says what is being shown. */
+.nbe-filter-collapsed { padding-top: 8px; padding-bottom: 8px; }
+.nbe-filter-summary { display: block; max-width: calc(100% - 130px); padding: 4px 0; border: 0; background: none; color: #f1f5f9; font-size: 14px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.nbe-filter-summary:hover, .nbe-filter-summary:focus-visible { color: #fff; text-decoration: underline; outline: none; }
+.nbe-top-collapsed .nbe-tips { display: none; }
+.nbe-top-collapsed .nbe-filters, .nbe-top-collapsed .nbe-filter-panel { min-width: 0; width: 100%; }
+.nbe-top-collapsed .nbe-filters { flex: 1; }
+
+/* Records line: what is listed, what is waiting to be saved. */
+.nbe-records { display: flex; align-items: center; gap: 12px; }
+.nbe-pending { padding: 2px 10px; border-radius: 999px; background: #d8edd3; color: #2f5a36; font-weight: 600; }
+.nbe-checked { color: #64748b; font-weight: 400; }
+
+/* Toolbar: even rhythm, and it stays put because the grid takes the rest of the window. */
+.nbe-toolbar { gap: 6px; margin-bottom: 10px; }
+.nbe-toolbar .button { margin: 0; }
+.nbe-icon-button.button, .nbe-save.button + .nbe-icon-button.button { margin-left: 0; }
+.nbe-save.button { margin-right: 6px; }
+.nbe-export.button, .nbe-toolbar-field { margin-left: 22px; }
+.nbe-grid { height: 60vh; }
+
+/* Column resize: a grab strip on each header's right edge, and a guide line while dragging. */
+.nbe-head-cell { position: relative; }
+.nbe-resize { position: absolute; top: 0; right: 0; width: 8px; height: 100%; cursor: col-resize; }
+.nbe-resize::after { content: ""; position: absolute; top: 7px; bottom: 7px; right: 0; width: 1px; background: rgba(255, 255, 255, 0.28); }
+.nbe-resize:hover::after { top: 0; bottom: 0; width: 3px; background: #9ec3ea; }
+.nbe-resize-guide { position: absolute; top: 0; bottom: 0; width: 2px; background: #3b6ea5; z-index: 10; pointer-events: none; }

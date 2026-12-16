@@ -106,7 +106,14 @@
 			h('button', { type: 'button', class: 'nbe-view-icon', title: 'Edit or copy this view', 'aria-label': 'Edit or copy this view', onclick: editView }, icon('files-o')),
 			auto,
 		];
-		recordsEl.textContent = searched ? NBE.count(data.ids.length, 'record') + ' found' : '';
+		const dirtyRows = data.dirty.size;
+		recordsEl.replaceChildren(
+			...[
+				searched ? NBE.count(data.ids.length, 'record') + ' found' : '',
+				changes ? h('span', { class: 'nbe-pending' }, NBE.count(changes, 'unsaved change') + ' in ' + NBE.count(dirtyRows, 'row')) : null,
+				searched && checked !== data.ids.length ? h('span', { class: 'nbe-checked' }, checked + ' of ' + data.ids.length + ' checked') : null,
+			].filter((part) => part !== null)
+		);
 		recordsEl.title = NBE.count(data.products, 'product') + ', ' + NBE.count(data.variations, 'variation') + ', ' + checked + ' checked';
 		toolbarEl.replaceChildren(...items.filter(Boolean));
 	}
@@ -146,6 +153,8 @@
 			// The view changed while the search ran: its first rows carry the old columns, so they are fetched again.
 			if (fields !== NBE.fields()) delete result.first;
 			shownState = state;
+			// The grid gets the screen once there are results; the filters fold to one line and open on a click.
+			if (!sameSearch) NBE.filters.collapse(true);
 			searched = true;
 			toolbarEl.hidden = false;
 			gridWrap.hidden = false;
@@ -429,4 +438,20 @@
 	});
 
 	NBE.on('sort', () => searched && search(false));
+
+	/* The grid takes whatever height is left in the window, so the page itself never scrolls and the toolbar stays in view. */
+	function fit() {
+		const grid = NBE.grid.el();
+		if (!grid || gridWrap.hidden) return;
+		const top = grid.getBoundingClientRect().top + window.scrollY;
+		const height = Math.max(280, window.innerHeight - top - 24) + 'px';
+		if (grid.style.height === height) return;
+		grid.style.height = height;
+		grid.dispatchEvent(new Event('scroll')); // draw the rows the new height uncovers
+	}
+	let fitTimer = 0;
+	const fitSoon = () => { clearTimeout(fitTimer); fitTimer = setTimeout(fit, 30); };
+	window.addEventListener('resize', fitSoon);
+	['layout', 'result', 'notice', 'dirty'].forEach((name) => NBE.on(name, fitSoon));
+	new MutationObserver(fitSoon).observe(noticeEl, { attributes: true, childList: true, characterData: true, subtree: true });
 })();

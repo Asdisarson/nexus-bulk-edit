@@ -177,6 +177,34 @@
 
 	let collapsed = false;
 
+	/** The filter in one line, for the folded panel: "Product name contains "x" and Status is any of Draft". */
+	function summary() {
+		const describe = (group) => {
+			const parts = group.items
+				.map((item) => {
+					if (item.type === 'group') {
+						const inner = describe(item);
+						return inner ? '(' + inner + ')' : '';
+					}
+					const col = NBE.col[item.field];
+					if (!col || !item.op || unfinished(item)) return '';
+					let value = '';
+					if (['any', 'none', 'all'].includes(item.op)) {
+						const names = item.values.map((v) => NBE.label(col, v));
+						value = ' ' + (names.length > 3 ? names.slice(0, 3).join(', ') + ' +' + (names.length - 3) : names.join(', '));
+					} else if (item.op === 'between') {
+						value = ' ' + item.value + ' to ' + item.value2;
+					} else if (!NO_VALUE.includes(item.op)) {
+						value = ' "' + item.value + '"';
+					}
+					return col.label + ' ' + OP_LABELS[item.op] + value;
+				})
+				.filter(Boolean);
+			return parts.join(group.join === 'or' ? ' or ' : ' and ');
+		};
+		return (describe(root) || 'All products') + (showAll ? ' · all variations shown' : '');
+	}
+
 	function draw() {
 		if (!mountEl) return;
 		const presets = [
@@ -207,12 +235,12 @@
 		);
 		const toggle = h(
 			'button',
-			{ type: 'button', class: 'nbe-filter-link nbe-filter-toggle', onclick: () => { collapsed = !collapsed; draw(); } },
+			{ type: 'button', class: 'nbe-filter-link nbe-filter-toggle', onclick: () => { collapsed = !collapsed; draw(); NBE.emit('layout'); } },
 			icon(collapsed ? 'eye' : 'eye-slash'),
 			collapsed ? ' Show Filters' : ' Hide Filters'
 		);
 		const body = collapsed
-			? null
+			? h('button', { type: 'button', class: 'nbe-filter-summary', title: 'Show the filters', onclick: () => { collapsed = false; draw(); NBE.emit('layout'); } }, icon('filter'), ' ' + summary())
 			: [
 					groupBox(root, null),
 					h('hr', { class: 'nbe-filter-rule' }),
@@ -222,7 +250,8 @@
 			  ];
 		const link = (name, label, event) => h('button', { type: 'button', class: 'nbe-top-link', onclick: () => NBE.emit(event) }, icon(name), ' ' + label);
 		const tabRow = h('div', { class: 'nbe-filter-tabrow' }, tabs, h('span', { class: 'nbe-spacer' }), link('cog', 'Settings', 'settings'), link('life-ring', 'Help', 'help'));
-		mountEl.replaceChildren(tabRow, h('div', { class: 'nbe-filter-panel' }, toggle, body));
+		mountEl.replaceChildren(tabRow, h('div', { class: 'nbe-filter-panel' + (collapsed ? ' nbe-filter-collapsed' : '') }, toggle, body));
+		mountEl.parentNode && mountEl.parentNode.classList.toggle('nbe-top-collapsed', collapsed);
 	}
 
 	/** A rule that needs a value and has none yet: left out of the search instead of failing it. */
@@ -416,5 +445,12 @@
 			draw();
 		},
 		getSort: () => sort,
+		/** Folds the panel down to a one-line summary (after a search) or opens it again. */
+		collapse(value) {
+			if (collapsed === !!value) return;
+			collapsed = !!value;
+			draw();
+			NBE.emit('layout');
+		},
 	};
 })();

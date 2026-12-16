@@ -23,7 +23,56 @@
 	let frame = 0;
 	let lastChecked = null;
 
-	const widthOf = (col) => (col.key === 'name' ? 391 : col.key === 'status' ? 90 : col.key === 'sku' ? 150 : WIDTHS[col.type] || 160);
+	const defaultWidth = (col) => (col.key === 'name' ? 391 : col.key === 'status' ? 90 : col.key === 'sku' ? 150 : WIDTHS[col.type] || 160);
+
+	// Column widths the user dragged, remembered in this browser.
+	const WIDTH_KEY = 'nbe-column-widths';
+	let custom = {};
+	try {
+		custom = JSON.parse(window.localStorage.getItem(WIDTH_KEY) || '{}') || {};
+	} catch (e) {
+		custom = {};
+	}
+	const saveWidths = () => {
+		try {
+			window.localStorage.setItem(WIDTH_KEY, JSON.stringify(custom));
+		} catch (e) {
+			/* private mode: the widths simply last until the page is closed */
+		}
+	};
+	const widthOf = (col) => (Number(custom[col.key]) >= 40 ? Number(custom[col.key]) : defaultWidth(col));
+
+	let resized = false; // a drag just ended: the click that follows must not open the header menu
+	function startResize(e, col) {
+		e.preventDefault();
+		e.stopPropagation();
+		const startX = e.clientX;
+		const startWidth = widthOf(col);
+		const guide = h('div', { class: 'nbe-resize-guide' });
+		const place = (width) => (guide.style.left = offsets[col.key].left + width - gridEl.scrollLeft + 'px');
+		gridEl.parentNode.style.position = 'relative';
+		gridEl.parentNode.append(guide);
+		place(startWidth);
+		let width = startWidth;
+		const move = (ev) => {
+			width = Math.max(40, Math.min(900, startWidth + ev.clientX - startX));
+			place(width);
+		};
+		const up = () => {
+			document.removeEventListener('mousemove', move);
+			document.removeEventListener('mouseup', up);
+			guide.remove();
+			resized = true;
+			setTimeout(() => (resized = false), 0);
+			if (width !== startWidth) {
+				custom[col.key] = width;
+				saveWidths();
+				drawAll();
+			}
+		};
+		document.addEventListener('mousemove', move);
+		document.addEventListener('mouseup', up);
+	}
 
 	function layout() {
 		visible = NBE.columns.filter((col) => !hidden.has(col.key));
@@ -50,7 +99,8 @@
 
 	function content(row, col, value, editable) {
 		if (col.key === 'name') {
-			return h('span', { class: 'nbe-name-text' }, row.parent ? row.title : value);
+			// Shown as the shop shows it ("&amp;" reads as "&"); the editor still opens on the stored text.
+			return h('span', { class: 'nbe-name-text' }, NBE.plain(row.parent ? row.title : value));
 		}
 		if (!editable) {
 			// Cells that belong to the other kind of row say so, in small print, as the old editor did.
@@ -212,9 +262,21 @@
 						class: 'nbe-cell nbe-head-cell nbe-c-' + col.key.replace(/[^a-z0-9_]/gi, '-'),
 						style: { width: offsets[col.key].width + 'px' },
 						title: col.label,
-						onclick: (e) => headMenu(e.currentTarget, col),
+						onclick: (e) => !resized && !e.target.closest('.nbe-resize') && headMenu(e.currentTarget, col),
 					},
-					h('span', { class: 'nbe-head-label' }, col.label + arrow)
+					h('span', { class: 'nbe-head-label' }, col.label + arrow),
+					h('span', {
+						class: 'nbe-resize',
+						title: 'Drag to resize. Double-click to reset.',
+						onmousedown: (e) => startResize(e, col),
+						onclick: (e) => e.stopPropagation(),
+						ondblclick: (e) => {
+							e.stopPropagation();
+							delete custom[col.key];
+							saveWidths();
+							drawAll();
+						},
+					})
 				);
 			})
 		);

@@ -19,6 +19,7 @@ final class Plugin {
 		add_action( 'init', array( Store::class, 'register' ) );
 		add_action( 'rest_api_init', array( Controller::class, 'register' ) );
 		add_action( 'admin_menu', array( self::class, 'menu' ) );
+		add_action( 'admin_menu', array( self::class, 'products_menu' ), 999 );
 		add_action( 'admin_enqueue_scripts', array( self::class, 'assets' ) );
 		add_action( 'admin_post_nbe_export', array( Csv::class, 'handle' ) );
 		// Other plugins' banners (upgrade offers and the like) would push the editor down the page.
@@ -92,6 +93,36 @@ final class Plugin {
 			'dashicons-editor-table',
 			5.5
 		);
+	}
+
+	/**
+	 * A second way in, under Products. It is a link to the same page, placed just above
+	 * the old bulk editor's entry when that plugin is still installed.
+	 */
+	public static function products_menu(): void {
+		global $submenu;
+		$parent = 'edit.php?post_type=product';
+		$target = 'admin.php?page=' . self::PAGE;
+		add_submenu_page( $parent, __( 'Bulk Edit - Nexus', 'nexus-bulk-edit' ), __( 'Bulk Edit', 'nexus-bulk-edit' ), self::capability(), $target );
+		if ( empty( $submenu[ $parent ] ) || ! is_array( $submenu[ $parent ] ) ) {
+			return;
+		}
+		$items = array_values( $submenu[ $parent ] );
+		$mine  = null;
+		$old   = null;
+		foreach ( $items as $index => $item ) {
+			if ( ( $item[2] ?? '' ) === $target ) {
+				$mine = $index;
+			} elseif ( ( $item[2] ?? '' ) === 'wc-pw-bulk-edit' ) {
+				$old = $index;
+			}
+		}
+		if ( null !== $mine && null !== $old && $mine > $old ) {
+			$entry = $items[ $mine ];
+			unset( $items[ $mine ] );
+			array_splice( $items, $old, 0, array( $entry ) );
+			$submenu[ $parent ] = array_values( $items );
+		}
 	}
 
 	public static function assets( string $hook ): void {
