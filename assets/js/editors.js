@@ -109,6 +109,8 @@
 		}
 
 		const rect = NBE.grid.rect(index, col.key);
+		// The product name column stays in view when the grid is scrolled sideways; its editor opens where the cell is shown.
+		if (col.key === 'name') rect.left = Math.max(rect.left, NBE.grid.el().scrollLeft + 72);
 		const error = h('div', { class: 'nbe-editor-error', role: 'alert' });
 		let read;
 		let field;

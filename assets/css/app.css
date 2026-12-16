@@ -277,3 +277,12 @@
 /* A refused value's message hangs under the cell (above it on the last rows) only while there is one. */
 .nbe-editor-fit .nbe-editor-error { position: absolute; top: 100%; left: 0; min-width: 180px; z-index: 1; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.2); border-radius: 0 0 5px 5px; white-space: normal; }
 .nbe-editor-fit.nbe-editor-up .nbe-editor-error { top: auto; bottom: 100%; border-radius: 5px 5px 0 0; box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.2); }
+
+/* The editor's text sits exactly where the cell's text was, so nothing jumps when a cell is clicked:
+   cell text starts 20px in and 4px down (23px line); 11px + 1px border + 8px padding = 20px, and a 28px
+   input one pixel down centres its text on the same line. */
+.nbe-editor-fit { align-items: flex-start; padding-left: 11px; }
+.nbe-editor-fit > input, .nbe-editor-fit > select { margin-top: 1px; padding: 0 8px; border-width: 1px; font-size: 13px; line-height: 26px; }
+.nbe-editor-fit > select { padding-right: 24px; }
+.nbe-editor-fit .nbe-editor-buttons { margin-top: 1px; }
+.nbe-editor-fit > input, .nbe-editor-fit > select { width: calc(var(--nbe-cell-width) - 15px); }
