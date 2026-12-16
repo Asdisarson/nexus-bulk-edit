@@ -49,8 +49,17 @@ final class Plugin {
 
 	/** Whether the current user may use the editor at all. */
 	public static function allowed(): bool {
-		// Editing products is always required, whatever the configured capability is.
-		return current_user_can( self::capability() ) && current_user_can( 'edit_products' );
+		if ( ! current_user_can( self::capability() ) ) {
+			return false;
+		}
+		// The grid searches, counts and sorts the whole catalogue, so it is only for people who may
+		// read and edit all of it: other people's products and private ones included.
+		foreach ( array( 'edit_products', 'edit_others_products', 'edit_private_products', 'read_private_products' ) as $needed ) {
+			if ( ! current_user_can( $needed ) ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	public static function capability(): string {
@@ -81,6 +90,9 @@ final class Plugin {
 	}
 
 	public static function menu(): void {
+		if ( ! self::allowed() ) {
+			return; // no menu item for someone the editor would refuse anyway
+		}
 		// Its own item directly below Posts (Posts sits at position 5).
 		add_menu_page(
 			__( 'Bulk Edit - Nexus', 'nexus-bulk-edit' ), // page and browser-tab title
@@ -101,6 +113,9 @@ final class Plugin {
 	 */
 	public static function products_menu(): void {
 		global $submenu;
+		if ( ! self::allowed() ) {
+			return;
+		}
 		$parent = 'edit.php?post_type=product';
 		$target = 'admin.php?page=' . self::PAGE;
 		add_submenu_page( $parent, __( 'Bulk Edit - Nexus', 'nexus-bulk-edit' ), __( 'Bulk Edit', 'nexus-bulk-edit' ), self::capability(), $target );

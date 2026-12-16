@@ -20,6 +20,7 @@ final class Store {
 	public const MAX_VIEWS    = 100;
 	public const MAX_FILTERS  = 500;
 	public const MAX_NAME     = 100;
+	public const MAX_FILTER_BYTES = 32768;
 
 	public static function register(): void {
 		register_post_type(
@@ -100,12 +101,19 @@ final class Store {
 		if ( ! $id && (int) wp_count_posts( self::FILTER_TYPE )->private >= self::MAX_FILTERS ) {
 			throw new \InvalidArgumentException( __( 'There are too many saved filters. Delete some first.', 'nexus-bulk-edit' ) );
 		}
+		$json = (string) wp_json_encode( $state, JSON_HEX_TAG | JSON_HEX_AMP );
+		if ( strlen( $json ) > self::MAX_FILTER_BYTES ) {
+			throw new \InvalidArgumentException( __( 'That filter is too large to save.', 'nexus-bulk-edit' ) );
+		}
+		if ( isset( $state['filter'] ) && is_array( $state['filter'] ) ) {
+			\NexusBulkEdit\Search\QueryBuilder::check_shape( $state['filter'] );
+		}
 		$data = array(
 			'post_type'    => self::FILTER_TYPE,
 			'post_status'  => 'private',
 			'post_title'   => $name,
 			// Hex-escaped so kses never sees anything that looks like a tag.
-			'post_content' => wp_slash( wp_json_encode( $state, JSON_HEX_TAG | JSON_HEX_AMP ) ),
+			'post_content' => wp_slash( $json ),
 		);
 		if ( $id ) {
 			if ( ! self::filter_post( $id ) ) {
@@ -169,7 +177,7 @@ final class Store {
 			throw new \InvalidArgumentException( __( 'A view needs a name.', 'nexus-bulk-edit' ) );
 		}
 		$known  = Registry::all();
-		$hidden = array_values( array_filter( array_map( 'strval', $hidden ), static fn( $key ) => isset( $known[ $key ] ) ) );
+		$hidden = array_values( array_unique( array_filter( array_map( 'strval', array_filter( $hidden, 'is_scalar' ) ), static fn( $key ) => isset( $known[ $key ] ) ) ) );
 		$custom = get_option( self::VIEWS_OPTION, array() );
 		$custom = is_array( $custom ) ? $custom : array();
 		if ( ! isset( $custom[ $name ] ) && count( $custom ) >= self::MAX_VIEWS ) {

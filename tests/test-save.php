@@ -223,6 +223,49 @@ try {
 	$save( $typed_id, array( 'upsells' => '' ) );
 	NBE_T::same( '', $load( $typed_id )['upsells'], 'up-sells cleared' );
 
+	// "Published" publishes, also when the product was scheduled for a later date.
+	$later = new WC_Product_Simple();
+	$later->set_name( 'NBE scheduled' );
+	$later->set_status( 'future' );
+	$later->set_date_created( time() + YEAR_IN_SECONDS );
+	$lid       = $later->save();
+	$cleanup[] = $lid;
+	NBE_T::same( 'future', get_post_status( $lid ), 'fixture is scheduled' );
+	$r = $save( $lid, array( 'status' => 'publish' ) );
+	clean_post_cache( $lid );
+	NBE_T::same( 'publish', get_post_status( $lid ), 'a scheduled product set to Published is published' );
+	NBE_T::ok( strtotime( get_post( $lid )->post_date_gmt . ' UTC' ) <= time() + 5, 'its publish date is now, not later' );
+	foreach ( array( 'draft', 'pending', 'private' ) as $from ) {
+		$save( $lid, array( 'status' => $from ) );
+		$save( $lid, array( 'status' => 'publish' ) );
+		clean_post_cache( $lid );
+		NBE_T::same( 'publish', get_post_status( $lid ), "{$from} to Published is published" );
+	}
+	// Asking for a later date together with Published is a schedule, as in WordPress itself.
+	$save( $lid, array( 'status' => 'publish', 'date_created' => gmdate( 'Y-m-d H:i:s', time() + YEAR_IN_SECONDS ) ) );
+	clean_post_cache( $lid );
+	NBE_T::same( 'future', get_post_status( $lid ), 'Published with a later date typed in the same save is scheduled' );
+
+	// Rights that WordPress asks for on its own screens are asked for here too.
+	$me   = get_current_user_id();
+	$caps = array( 'read' => true, 'edit_products' => true, 'edit_others_products' => true, 'edit_published_products' => true, 'edit_private_products' => true, 'read_private_products' => true, 'delete_products' => true );
+	add_role( 'nbe_test_limited', 'NBE test limited', $caps );
+	$limited = wp_insert_user( array( 'user_login' => 'nbe_test_' . wp_generate_password( 6, false ), 'user_pass' => wp_generate_password(), 'role' => 'nbe_test_limited' ) );
+	$draft   = new WC_Product_Simple();
+	$draft->set_name( 'NBE rights' );
+	$draft->set_status( 'draft' );
+	$did       = $draft->save();
+	$cleanup[] = $did;
+	wp_set_current_user( $limited );
+	NBE_T::ok( empty( $save( $did, array( 'name' => 'NBE rights 2' ) )['errors'] ), 'limited user can edit a name' );
+	NBE_T::ok( isset( $save( $did, array( 'status' => 'publish' ) )['errors'][ $did ] ), 'no publish right: Published refused' );
+	NBE_T::ok( isset( $save( $did, array( 'status' => 'future' ) )['errors'][ $did ] ), 'no publish right: Scheduled refused' );
+	NBE_T::ok( isset( $save( $did, array( 'categories' => array( $cat['term_id'] ) ) )['errors'][ $did ] ), 'no assign right: category change refused' );
+	NBE_T::ok( isset( $save( $did, array( 'tags' => array( $tag['term_id'] ) ) )['errors'][ $did ] ), 'no assign right: tag change refused' );
+	wp_set_current_user( $me );
+	NBE_T::same( 'draft', get_post_status( $did ), 'still a draft after the refusals' );
+	NBE_T::same( array(), wc_get_product( $did )->get_tag_ids(), 'no tag was written' );
+
 	// Trash keeps the post; delete removes it.
 	$trash_me = new WC_Product_Simple();
 	$trash_me->set_name( 'NBE trash me' );
@@ -237,6 +280,11 @@ try {
 	NBE_T::same( array( $sid ), $r['deleted'], 'delete reported' );
 	NBE_T::same( null, get_post( $sid ), 'product is gone' );
 } finally {
+	wp_set_current_user( $me ?? get_current_user_id() );
+	if ( ! empty( $limited ) && ! is_wp_error( $limited ) ) {
+		wp_delete_user( $limited );
+	}
+	remove_role( 'nbe_test_limited' );
 	foreach ( $cleanup as $id ) {
 		$p = wc_get_product( $id );
 		if ( $p ) {

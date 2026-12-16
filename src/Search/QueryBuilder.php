@@ -33,6 +33,7 @@ final class QueryBuilder {
 	private const MAX_DEPTH  = 10;
 	private const MAX_RULES  = 100;
 	private const MAX_VALUES = 500;
+	private const MAX_LENGTH = 500; // characters in one typed filter value
 
 	private int $rules = 0;
 
@@ -65,6 +66,7 @@ final class QueryBuilder {
 		$sort     = $this->sort_spec( $request['sort'] ?? array() );
 
 		$this->rules       = 0;
+		self::check_shape( $filter );
 
 		$products   = $this->products( $this->group_sql( $filter, false, 0 ), $sort );
 		$variations = $this->variations( $this->group_sql( $filter, true, 0 ), $sort );
@@ -275,6 +277,35 @@ final class QueryBuilder {
 	}
 
 	/* ---------- conditions ---------- */
+
+	/**
+	 * Refuses a filter that is nested too deeply, has too many rules or carries an over-long value.
+	 * Looks at the shape only, so it also fits a saved filter whose rules are not finished yet.
+	 *
+	 * @throws InvalidArgumentException
+	 */
+	public static function check_shape( array $group, int $depth = 0, int &$rules = 0 ): void {
+		if ( $depth > self::MAX_DEPTH ) {
+			throw new InvalidArgumentException( 'Filter groups are nested too deeply.' );
+		}
+		foreach ( (array) ( $group['items'] ?? array() ) as $item ) {
+			if ( ! is_array( $item ) ) {
+				throw new InvalidArgumentException( 'Malformed filter.' );
+			}
+			if ( 'group' === ( $item['type'] ?? '' ) ) {
+				self::check_shape( $item, $depth + 1, $rules );
+				continue;
+			}
+			if ( ++$rules > self::MAX_RULES ) {
+				throw new InvalidArgumentException( 'Too many filter rules.' );
+			}
+			foreach ( array_merge( array( $item['value'] ?? '', $item['value2'] ?? '' ), array_slice( (array) ( $item['values'] ?? array() ), 0, self::MAX_VALUES ) ) as $typed ) {
+				if ( is_scalar( $typed ) && mb_strlen( (string) $typed ) > self::MAX_LENGTH ) {
+					throw new InvalidArgumentException( 'A filter value is too long.' );
+				}
+			}
+		}
+	}
 
 	private function group_sql( array $group, bool $variation, int $depth ): string {
 		if ( $depth > self::MAX_DEPTH ) {

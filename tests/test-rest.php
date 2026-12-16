@@ -122,4 +122,78 @@ NBE_T::same( true, $conv['show_all_variations'], 'old filter: show all variation
 NBE_T::same( array( 'preset' => 'newest' ), $conv['sort'], 'old filter: sort preset' );
 NBE_T::same( 200, $call( 'POST', '/search', $conv )->get_status(), 'converted filter runs' );
 
+// Only someone who may edit the whole catalogue gets in.
+$full = array( 'read' => true, 'manage_woocommerce' => true, 'edit_products' => true, 'edit_others_products' => true, 'edit_private_products' => true, 'read_private_products' => true );
+try {
+	foreach ( array( 'edit_others_products', 'edit_private_products', 'read_private_products' ) as $missing ) {
+		add_role( 'nbe_test_narrow', 'NBE test narrow', array_diff_key( $full, array( $missing => true ) ) );
+		$narrow = wp_insert_user( array( 'user_login' => 'nbe_test_' . wp_generate_password( 6, false ), 'user_pass' => wp_generate_password(), 'role' => 'nbe_test_narrow' ) );
+		wp_set_current_user( $narrow );
+		NBE_T::same( false, NexusBulkEdit\Plugin::allowed(), "without {$missing}: editor and export closed" );
+		foreach ( $routes as list( $m, $p ) ) {
+			NBE_T::same( 403, $call( $m, $p )->get_status(), "{$m} {$p} refused without {$missing}" );
+		}
+		wp_set_current_user( $admin );
+		wp_delete_user( $narrow );
+		remove_role( 'nbe_test_narrow' );
+	}
+
+	// Copying the old plugin's settings is for shop managers, whatever the editor's own capability is.
+	add_role( 'nbe_test_narrow', 'NBE test narrow', array_diff_key( $full, array( 'manage_woocommerce' => true ) ) );
+	$narrow = wp_insert_user( array( 'user_login' => 'nbe_test_' . wp_generate_password( 6, false ), 'user_pass' => wp_generate_password(), 'role' => 'nbe_test_narrow' ) );
+	$open   = static fn() => 'edit_others_products';
+	add_filter( 'nbe_capability', $open );
+	wp_set_current_user( $narrow );
+	NBE_T::same( 200, $call( 'GET', '/filters' )->get_status(), 'catalogue editor without manage_woocommerce gets in' );
+	NBE_T::same( 403, $call( 'POST', '/import-legacy' )->get_status(), 'but cannot copy the old settings' );
+	NBE_T::same( 403, $call( 'POST', '/settings', array( 'chunk' => 10 ) )->get_status(), 'nor change settings' );
+	$before = NexusBulkEdit\Storage\Store::settings();
+	NexusBulkEdit\Storage\Store::save_settings( array( 'imported' => false ) );
+	LegacyImport::maybe_auto();
+	NBE_T::same( false, NexusBulkEdit\Storage\Store::settings()['imported'], 'automatic copy waits for a shop manager' );
+	NexusBulkEdit\Storage\Store::save_settings( array( 'imported' => $before['imported'] ) );
+} finally {
+	if ( isset( $open ) ) {
+		remove_filter( 'nbe_capability', $open );
+	}
+	wp_set_current_user( $admin );
+	if ( ! empty( $narrow ) && ! is_wp_error( $narrow ) ) {
+		wp_delete_user( $narrow );
+	}
+	remove_role( 'nbe_test_narrow' );
+}
+
+// Saved filters and searches have a size limit.
+$rule  = static fn( string $value ) => array( 'type' => 'rule', 'field' => 'name', 'op' => 'contains', 'value' => $value, 'value2' => '', 'values' => array() );
+$group = static fn( array $items ) => array( 'type' => 'group', 'join' => 'and', 'items' => $items );
+$count = (int) wp_count_posts( 'nbe_filter' )->private;
+NBE_T::same( 400, $call( 'POST', '/filters', array( 'name' => 'NBE too big', 'state' => array( 'filter' => $group( array( $rule( 'a' ) ) ), 'junk' => str_repeat( 'x', 40000 ) ) ) )->get_status(), 'a 40 KB saved filter is refused' );
+$deep = $group( array( $rule( 'a' ) ) );
+for ( $i = 0; $i < 12; $i++ ) {
+	$deep = $group( array( $deep ) );
+}
+NBE_T::same( 400, $call( 'POST', '/filters', array( 'name' => 'NBE too deep', 'state' => array( 'filter' => $deep ) ) )->get_status(), 'a filter nested too deeply is not saved' );
+NBE_T::same( 400, $call( 'POST', '/filters', array( 'name' => 'NBE too many', 'state' => array( 'filter' => $group( array_fill( 0, 101, $rule( 'a' ) ) ) ) ) )->get_status(), 'a filter with too many rules is not saved' );
+NBE_T::same( $count, (int) wp_count_posts( 'nbe_filter' )->private, 'none of them was stored' );
+NBE_T::same( 400, $call( 'POST', '/search', array( 'filter' => $group( array( $rule( str_repeat( 'a', 501 ) ) ) ) ) )->get_status(), 'a 501-character filter value is refused' );
+NBE_T::same( 200, $call( 'POST', '/search', array( 'filter' => $group( array( $rule( str_repeat( 'a', 500 ) ) ) ) ) )->get_status(), 'a 500-character value is fine' );
+NBE_T::same( 400, $call( 'POST', '/search', array( 'filter' => $group( array( array( 'type' => 'rule', 'field' => 'status', 'op' => 'any', 'values' => array( str_repeat( 'a', 501 ) ) ) ) ) ) )->get_status(), 'an over-long picked value is refused too' );
+
+// A view never stores the same hidden column twice.
+$vid = $call( 'POST', '/views', array( 'name' => 'NBE dup view', 'hidden' => array( 'sku', 'sku', 'sku', 'slug' ) ) )->get_data()['id'] ?? '';
+NBE_T::same( array( 'sku', 'slug' ), NexusBulkEdit\Storage\Store::views()[ $vid ]['hidden'] ?? null, 'hidden columns are de-duplicated' );
+$call( 'DELETE', '/views', array( 'id' => $vid ) );
+
+// The choice lists are cached once, not once per product change.
+global $wpdb;
+$transients = static fn() => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->options} WHERE option_name LIKE '\\_transient\\_nbe\\_options\\_%'" );
+NexusBulkEdit\Columns\Options::all();
+$base = $transients();
+for ( $i = 0; $i < 3; $i++ ) {
+	NexusBulkEdit\Columns\Options::flush();
+	NexusBulkEdit\Columns\Options::all();
+}
+NBE_T::same( $base, $transients(), 'three changes later there is still the same number of cached lists' );
+NBE_T::ok( $base <= 2, 'one cached list per language', $base );
+
 NBE_T::done();

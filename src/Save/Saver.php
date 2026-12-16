@@ -143,6 +143,12 @@ final class Saver {
 			foreach ( $todo as $key => list( $col, $value ) ) {
 				$this->apply( $product, $col, $value, $after, $new_values, $options );
 			}
+			// "Published" means published now. WordPress would keep a product with a later publish
+			// date as "Scheduled", so that date moves to now unless a date was typed in this same save.
+			$date = $product->get_date_created();
+			if ( isset( $todo['status'] ) && 'publish' === $product->get_status() && ! isset( $todo['date_created'] ) && $date && $date->getTimestamp() > time() ) {
+				$product->set_date_created( time() );
+			}
 			$product->save();
 		} catch ( \Throwable $e ) {
 			if ( null !== $original_type ) {
@@ -241,6 +247,11 @@ final class Saver {
 	private function apply( \WC_Product $product, array $col, $value, array &$after, array &$new_values, array $options ): void {
 		$key = $col['key'];
 
+		// Categories, tags, brands and attributes: the right WordPress asks for on the product screen.
+		if ( ( isset( $col['attr'] ) || 'tax' === $col['src'] ) && ! current_user_can( 'assign_product_terms' ) ) {
+			throw new Refusal( __( 'You are not allowed to change categories, tags or attributes.', 'nexus-bulk-edit' ) );
+		}
+
 		if ( isset( $col['attr'] ) ) {
 			$this->apply_attribute( $product, $col, $value, $new_values, $options );
 			return;
@@ -263,8 +274,12 @@ final class Saver {
 				if ( 'trash' === $product->get_status() && ! current_user_can( 'delete_product', $product->get_id() ) ) {
 					throw new Refusal( __( 'You are not allowed to restore this product from the trash.', 'nexus-bulk-edit' ) );
 				}
-				if ( 'publish' === $status && 'publish' !== $product->get_status() && ! current_user_can( 'publish_products' ) ) {
+				// "Scheduled" publishes too, just later, so it needs the same right.
+				if ( in_array( $status, array( 'publish', 'future' ), true ) && $status !== $product->get_status() && ! current_user_can( 'publish_products' ) ) {
 					throw new Refusal( __( 'You are not allowed to publish products.', 'nexus-bulk-edit' ) );
+				}
+				if ( 'private' === $status && 'private' !== $product->get_status() && ! current_user_can( 'edit_private_products' ) ) {
+					throw new Refusal( __( 'You are not allowed to make products private.', 'nexus-bulk-edit' ) );
 				}
 				$product->set_status( $status );
 				return;

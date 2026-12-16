@@ -50,7 +50,7 @@ final class Controller {
 				$path,
 				array(
 					'methods'             => $method,
-					'permission_callback' => static fn() => Plugin::allowed() && ( 'settings' !== $callback || current_user_can( 'manage_woocommerce' ) ),
+					'permission_callback' => static fn() => Plugin::allowed() && ( ! in_array( $callback, array( 'settings', 'import_legacy' ), true ) || current_user_can( 'manage_woocommerce' ) ),
 					'callback'            => static fn( WP_REST_Request $request ) => self::run( $callback, $request ),
 				)
 			);

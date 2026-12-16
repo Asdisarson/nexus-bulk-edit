@@ -3,7 +3,7 @@
  * Plugin Name: Bulk Edit - Nexus
  * Plugin URI: https://github.com/Asdisarson/nexus-bulk-edit
  * Description: Fast bulk editor for WooCommerce products and variations.
- * Version: 1.0.0
+ * Version: 1.0.1
  * Author: Egill Sæborg Ásdísarson
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'NBE_VERSION', '1.0.0' );
+define( 'NBE_VERSION', '1.0.1' );
 define( 'NBE_FILE', __FILE__ );
 define( 'NBE_DIR', __DIR__ );
 

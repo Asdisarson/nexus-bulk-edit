@@ -18,16 +18,19 @@ final class Options {
 			}
 		}
 		// Built from every term of every taxonomy in use, so it is kept until a term or attribute changes.
-		$key    = 'nbe_options_' . md5( get_option( self::SALT, '' ) . '|' . get_user_locale() . '|' . implode( ',', array_keys( $names ) ) );
+		// One entry per language, overwritten when it goes stale, so nothing piles up in the options table.
+		$key    = 'nbe_options_' . sanitize_key( get_user_locale() );
+		$stamp  = md5( get_option( self::SALT, '' ) . '|' . implode( ',', array_keys( $names ) ) );
 		$cached = get_transient( $key );
-		if ( ! is_array( $cached ) ) {
-			$cached = array();
+		if ( ! is_array( $cached ) || ( $cached['stamp'] ?? '' ) !== $stamp || ! is_array( $cached['sets'] ?? null ) ) {
+			$sets = array();
 			foreach ( array_keys( $names ) as $name ) {
-				$cached[ $name ] = self::set( $name );
+				$sets[ $name ] = self::set( $name );
 			}
+			$cached = array( 'stamp' => $stamp, 'sets' => $sets );
 			set_transient( $key, $cached, DAY_IN_SECONDS );
 		}
-		return (array) apply_filters( 'nbe_options', $cached );
+		return (array) apply_filters( 'nbe_options', $cached['sets'] );
 	}
 
 	/** Forget the cached choices; called when a term or attribute is added, changed or removed. */

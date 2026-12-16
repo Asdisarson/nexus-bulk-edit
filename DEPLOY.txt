@@ -1,5 +1,6 @@
 Ship only these to a live site:
   nexus-bulk-edit.php
+  uninstall.php
   src/
   assets/
 

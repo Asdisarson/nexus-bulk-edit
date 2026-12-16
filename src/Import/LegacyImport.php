@@ -96,7 +96,8 @@ final class LegacyImport {
 
 	/** Copies everything once, the first time the editor is opened on a site that had the old one. */
 	public static function maybe_auto(): void {
-		if ( Store::settings()['imported'] ) {
+		// Site-wide settings come along, so the copy waits for someone who may change those.
+		if ( Store::settings()['imported'] || ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
 		if ( array_sum( self::available() ) > 0 ) {
@@ -154,10 +155,10 @@ final class LegacyImport {
 		return $copied;
 	}
 
-	/** @return array{imported_filters:int,imported_views:int,skipped_rules:int,imported_settings:string[]} */
+	/** @return array{imported_filters:int,imported_views:int,skipped_rules:int,failed_filters:int,imported_settings:string[]} */
 	public static function run( bool $with_settings = false ): array {
 		global $wpdb;
-		$report   = array( 'imported_filters' => 0, 'imported_views' => 0, 'skipped_rules' => 0 );
+		$report   = array( 'imported_filters' => 0, 'imported_views' => 0, 'skipped_rules' => 0, 'failed_filters' => 0 );
 		$existing = array();
 		foreach ( Store::filters() as $filter ) {
 			$existing[ mb_strtolower( $filter['name'] ) ] = true;
@@ -177,7 +178,8 @@ final class LegacyImport {
 				$state = self::convert_filter( $form, $skipped );
 				Store::save_filter( $post->post_title, $state );
 			} catch ( \Throwable $e ) {
-				continue; // one unreadable record must not stop the rest
+				++$report['failed_filters']; // one unreadable or oversized record must not stop the rest
+				continue;
 			}
 			++$report['imported_filters'];
 			$report['skipped_rules'] += $skipped;
